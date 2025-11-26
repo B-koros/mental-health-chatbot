@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mental Wellness Chatbot</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f7f6;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+      }
+      .chat-container {
+        width: 100%;
+        max-width: 600px;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        height: 80vh;
+      }
+      .chat-header {
+        padding: 15px;
+        background-color: #007bff;
+        color: white;
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+        text-align: center;
+      }
+      .chat-box {
+        flex-grow: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background-color: #e9ecef;
+      }
+      .message {
+        margin-bottom: 15px;
+        padding: 10px;
+        border-radius: 8px;
+        max-width: 80%;
+      }
+      .user-message {
+        background-color: #d1e7dd;
+        margin-left: auto;
+      }
+      .bot-message {
+        background-color: #ffffff;
+        margin-right: auto;
+      }
+      .chat-input {
+        display: flex;
+        padding: 15px;
+        border-top: 1px solid #dee2e6;
+      }
+      .chat-input input[type="text"] {
+        flex-grow: 1;
+        padding: 10px;
+        border: 1px solid #ced4da;
+        border-radius: 5px 0 0 5px;
+        font-size: 16px;
+      }
+      .chat-input button {
+        padding: 10px 20px;
+        border: none;
+        background-color: #28a745;
+        color: white;
+        cursor: pointer;
+        border-radius: 0 5px 5px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chat-container">
+      <div class="chat-header">Mental Wellness AI Assistant</div>
+      <div class="chat-box" id="chat-box">
+        <div class="message bot-message">
+          Hello! I'm an AI assistant here to offer supportive strategies and
+          resources. How can I help you today?
+        </div>
+      </div>
+      <div class="chat-input">
+        <input
+          type="text"
+          id="user-input"
+          placeholder="Type your message..."
+          onkeypress="if(event.keyCode == 13) sendMessage()"
+        />
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+
+    <script>
+      const chatBox = document.getElementById("chat-box");
+      const userInput = document.getElementById("user-input");
+
+      function addMessage(text, sender) {
+        const messageDiv = document.createElement("div");
+        messageDiv.classList.add("message");
+        messageDiv.classList.add(
+          sender === "user" ? "user-message" : "bot-message"
+        );
+        messageDiv.innerHTML = text; // Use innerHTML to handle markdown/styling
+        chatBox.appendChild(messageDiv);
+        chatBox.scrollTop = chatBox.scrollHeight; // Auto-scroll to bottom
+      }
+
+      async function sendMessage() {
+        const message = userInput.value.trim();
+        if (message === "") return;
+
+        // 1. Display user message and clear input
+        addMessage(message, "user");
+        userInput.value = "";
+
+        // Disable input while waiting for response
+        userInput.disabled = true;
+
+        try {
+          // 2. Send message to the Flask API endpoint
+          const response = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: message }),
+          });
+
+          const data = await response.json();
+
+          // 3. Display bot response
+          addMessage(data.response, "bot");
+        } catch (error) {
+          console.error("Error fetching chat response:", error);
+          addMessage(
+            "Sorry, I am unable to connect to the server right now.",
+            "bot"
+          );
+        } finally {
+          // Re-enable input
+          userInput.disabled = false;
+          userInput.focus();
+        }
+      }
+    </script>
+  </body>
+</html>
